@@ -1,5 +1,6 @@
 ﻿using EnvDTE;
 using NubiloSoft.CoverageExt.Data;
+using NubiloSoft.CoverageExt.Loggers;
 using System;
 
 namespace NubiloSoft.CoverageExt.Native
@@ -15,7 +16,7 @@ namespace NubiloSoft.CoverageExt.Native
               && instance.Format == CoverageFormat.NativeV2;
         }
 
-        public override ICoverageData Load(string filename)
+        public override ICoverageData Load(string filename, string solutionPath)
         {
             Microsoft.VisualStudio.Shell.ThreadHelper.ThrowIfNotOnUIThread();
 
@@ -25,11 +26,11 @@ namespace NubiloSoft.CoverageExt.Native
                 try
                 {
                     report = new Native.NativeV2Data();
-                    report.Parsing(filename);
+                    report.Parsing(filename, solutionPath);
                 }
                 catch (Exception e)
                 {
-                    output.WriteLine("Error loading coverage report: {0}", e.Message);
+                    Logger.Info("Error loading coverage report: {0}", e.Message);
                 }
             }
             return report;

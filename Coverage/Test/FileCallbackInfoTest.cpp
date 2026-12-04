@@ -13,9 +13,6 @@ namespace TestFileCallbackInfo
 	public:
 		TestLineInfo()
 		{
-			auto& options = RuntimeOptions::Instance();
-			options.CodePaths.push_back("C:\\proj\\src\\");
-
 			// create a test file
 			FileSystem::CreateTestFile("C:\\proj\\src\\srcFile.cpp", "Line_1\nLine_2\nLine_3\nLine_4");
 			FileSystem::CreateTestFile("C:\\proj\\src\\srcFile.hpp", "Line_1\nLine_2\n");
@@ -23,9 +20,6 @@ namespace TestFileCallbackInfo
 
 		~TestLineInfo()
 		{
-			auto& options = RuntimeOptions::Instance();
-			options.CodePaths.clear();
-
 			FileSystem::DeleteTestFiles();
 		}
 
@@ -39,7 +33,11 @@ namespace TestFileCallbackInfo
 				"RES: u_\n" \
 				"PROF: \n";
 
-			FileCallbackInfo fileCallbackInfo("report.txt");
+			RuntimeOptions options;
+			options.CodePaths.insert("C:\\proj\\src\\");
+			options.Executable = "report.txt";
+
+			FileCallbackInfo fileCallbackInfo(options);
 			auto ptr = fileCallbackInfo.LineInfo("C:\\proj\\src\\srcFile.cpp", 1);
 			Assert::IsNotNull(ptr);
 			ptr->DebugCount = 1;
@@ -71,7 +69,9 @@ namespace TestFileCallbackInfo
 
 	TEST_CLASS(TestWriteReport)
 	{
+		RuntimeOptions options;
 		FileCallbackInfo* fileCallbackInfo = nullptr;
+		std::string			  _expectReportV2;
 
 		std::vector<FileLineInfo> createFileLineInfoArray(const std::vector<std::tuple<uint16_t, uint16_t>>& lineInfo)
 		{
@@ -94,11 +94,11 @@ namespace TestFileCallbackInfo
 	public:
 		TestWriteReport()
 		{
-			auto& options = RuntimeOptions::Instance();
-			options.CodePaths.push_back("C:\\proj\\src\\");
-			options.CodePaths.push_back("C:\\proj\\empty\\");
-			options.CodePaths.push_back("C:\\proj\\lib\\");
+			options.CodePaths.insert("C:\\proj\\src\\");
+			options.CodePaths.insert("C:\\proj\\empty\\");
+			options.CodePaths.insert("C:\\proj\\lib\\");
 
+			options.Executable = "report.txt";
 			options.PackageName = "MyPackage.exe";
 
 			// create test files
@@ -108,7 +108,7 @@ namespace TestFileCallbackInfo
 			FileSystem::CreateTestFile("C:\\proj\\lib\\libFile.h", "1st line\n2nd line\n3rd line");
 
 			// create instance of FileCallbackInfo
-			fileCallbackInfo = new FileCallbackInfo("report.txt");
+			fileCallbackInfo = new FileCallbackInfo(options);
 			Assert::IsNotNull(fileCallbackInfo);
 
 			// add informations about test files
@@ -116,14 +116,35 @@ namespace TestFileCallbackInfo
 			addFile(*fileCallbackInfo, "C:\\proj\\src\\srcFile.h", createFileLineInfoArray({ {6, 6}, {3, 3} }));
 			addFile(*fileCallbackInfo, "C:\\proj\\lib\\libFile.cpp", createFileLineInfoArray({ {7, 0}, {4, 0}, {2, 0} }));
 			addFile(*fileCallbackInfo, "C:\\proj\\lib\\libFile.h", createFileLineInfoArray({ {18, 12}, {14, 7}, {3, 0} }));
+
+			_expectReportV2 =
+				R"(<?xml version="1.0" encoding="utf-8"?>)""\n" \
+				R"(<CppCoverage version="2.1">)""\n" \
+				R"(	<directory isSolutionPath="false" path="C:\proj\src\">)""\n" \
+				R"(		<file path="srcFile.cpp" md5="a2bab6536c40355d0adbca65a76d94aa">)""\n" \
+				R"(			<stats nbLinesInFile="5" nbLinesOfCode="4" nbLinesCovered="3"/>)""\n" \
+				R"(			<coverage>BIACwAAAAIACwA==</coverage>)""\n" \
+				R"(		</file>)""\n" \
+				R"(		<file path="srcFile.h" md5="311f4a819681297456bb96840218f676">)""\n" \
+				R"(			<stats nbLinesInFile="2" nbLinesOfCode="2" nbLinesCovered="2"/>)""\n" \
+				R"(			<coverage>BoADgA==</coverage>)""\n" \
+				R"(		</file>)""\n" \
+				R"(	</directory>)""\n" \
+				R"(	<directory isSolutionPath="false" path="C:\proj\lib\">)""\n" \
+				R"(		<file path="libFile.cpp" md5="a4eabc0c3e65e7df3a3bb1ccc1adcd9f">)""\n" \
+				R"(			<stats nbLinesInFile="3" nbLinesOfCode="3" nbLinesCovered="0"/>)""\n" \
+				R"(			<coverage>AIAAgACA</coverage>)""\n" \
+				R"(		</file>)""\n" \
+				R"(		<file path="libFile.h" md5="67dec9250469e3c947656e54256e6a20">)""\n" \
+				R"(			<stats nbLinesInFile="3" nbLinesOfCode="3" nbLinesCovered="2"/>)""\n" \
+				R"(			<coverage>DMAHwACA</coverage>)""\n" \
+				R"(		</file>)""\n" \
+				R"(	</directory>)""\n" \
+				R"(</CppCoverage>)""\n";
 		}
 
 		~TestWriteReport()
 		{
-			auto& options = RuntimeOptions::Instance();
-			options.CodePaths.clear();
-			options.PackageName.clear();
-
 			FileSystem::DeleteTestFiles();
 
 			delete fileCallbackInfo;
@@ -152,7 +173,16 @@ namespace TestFileCallbackInfo
 			Assert::AreEqual(expectReport, ss.str());
 		}
 
-		TEST_METHOD(WriteReportNativeV2)
+		TEST_METHOD(WriteReportNativeV2_v2_1)
+		{
+			FileCallbackInfo::MergedProfileInfoMap mergedProfileData;  // it doesn't matter, can be empty
+
+			std::stringstream ss;
+			fileCallbackInfo->WriteReport(RuntimeOptions::ExportFormatType::NativeV2, mergedProfileData, ss);
+			Assert::AreEqual(_expectReportV2, ss.str());
+		}
+
+		TEST_METHOD(WriteReportNativeV2_v2_0)
 		{
 			const std::string expectReport =
 				R"(<?xml version="1.0" encoding="utf-8"?>)""\n" \
@@ -183,7 +213,7 @@ namespace TestFileCallbackInfo
 
 			std::stringstream ss;
 			fileCallbackInfo->WriteReport(RuntimeOptions::ExportFormatType::NativeV2, mergedProfileData, ss);
-			Assert::AreEqual(expectReport, ss.str());
+			Assert::AreEqual(_expectReportV2, ss.str());
 		}
 
 		TEST_METHOD(WriteReportCobertura)
