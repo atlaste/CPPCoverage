@@ -13,6 +13,7 @@
     <ClCompile Include="$(MSBuildThisFileDirectory)..\MergeRunner.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)..\RuntimeNotifications.cpp" />
     <ClCompile Include="$(MSBuildThisFileDirectory)..\CoverageRunner.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\FileCoverageV2.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(MSBuildThisFileDirectory)..\base64.h" />
