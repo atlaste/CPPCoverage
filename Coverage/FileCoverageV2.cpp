@@ -79,7 +79,7 @@ bool FileCoverageV2::merge(const FileCoverageV2& other)
 
 void FileCoverageV2::writeHeader(std::ostream& ofs)
 {
-  const std::string version("2.0");
+  const std::string version("2.1");
 
   ofs << R"(<?xml version="1.0" encoding="utf-8"?>)" << std::endl;
   ofs << std::format(R"(<CppCoverage version="{0}">)", version) << std::endl;
@@ -87,7 +87,7 @@ void FileCoverageV2::writeHeader(std::ostream& ofs)
 
 void FileCoverageV2::openDirectory(std::ostream& ofs, const std::string& aDir)
 {
-  ofs << std::format(R"(	<directory path="{0}">)", aDir) << std::endl;
+  ofs << std::format(R"(	<directory isSolutionPath="{0}" path="{1}">)", isSolutionPath ? "true" : "false", aDir.string()) << std::endl;
 }
 
 void FileCoverageV2::closeDirectory(std::ostream& ofs)
