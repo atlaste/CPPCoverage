@@ -85,7 +85,7 @@ void FileCoverageV2::writeHeader(std::ostream& ofs)
   ofs << std::format(R"(<CppCoverage version="{0}">)", version) << std::endl;
 }
 
-void FileCoverageV2::openDirectory(std::ostream& ofs, const std::string& aDir)
+void FileCoverageV2::openDirectory(std::ostream& ofs, const bool isSolutionPath, const std::filesystem::path& aDir)
 {
   ofs << std::format(R"(	<directory isSolutionPath="{0}" path="{1}">)", isSolutionPath ? "true" : "false", aDir.string()) << std::endl;
 }

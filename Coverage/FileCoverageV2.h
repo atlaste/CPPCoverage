@@ -2,6 +2,7 @@
 
 #include "FileLineInfo.h"
 
+#include <filesystem>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -32,7 +33,7 @@ struct FileCoverageV2
   bool merge(const FileCoverageV2& other);
 
   static void writeHeader(std::ostream& ofs);
-  static void openDirectory(std::ostream& ofs, const std::string& aDir);
+  static void openDirectory(std::ostream& ofs, const bool isSolutionPath, const std::filesystem::path& aDir);
   static void closeDirectory(std::ostream& ofs);
   static void writeFooter(std::ostream& ofs);
   void write(const std::string& filepath, std::ostream& ofs) const;

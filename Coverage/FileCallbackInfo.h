@@ -407,7 +407,7 @@ private:
         if (!dirPartAdded && !dirPath.empty())
         {
           dirPartAdded = true;
-          FileCoverageV2::openDirectory(stream, dirPath == options.SolutionPath, dirPath);
+          FileCoverageV2::openDirectory(stream, dirPath == opts.SolutionPath, dirPath);
         }
 
         auto coverage = encodeCoverage(*it.second.get());

@@ -61,7 +61,7 @@ struct CoverageRunner
   /// </summary>
   static SourceManager _sources;
 
-  CoverageRunner(const RuntimeOptions& opts) : options(opts),
+  CoverageRunner(RuntimeOptions& opts) : options(opts),
     notifications(opts),
     debugInfoAvailable(false),
     debuggerPresentPatched(false),
@@ -90,7 +90,8 @@ struct CoverageRunner
           std::cerr << std::format("Impossible to find file : {0}", file) << std::endl;
         }
 #endif
-        return FALSE;
+        // Need to continue to not lost coverage
+        // return FALSE;
       }
 
       PVOID addr = reinterpret_cast<PVOID>(lineInfo->Address);
@@ -121,6 +122,7 @@ struct CoverageRunner
       {
         std::cerr << std::format("Impossible to find file : {0}", lineInfo->FileName) << std::endl;
       }
+      // The exclude file doesn't create coverage
       return FALSE;
     }
 
