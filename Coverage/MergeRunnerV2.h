@@ -69,20 +69,34 @@ private:
     return  std::regex_replace(content, PatternClean, "");
   }
 
-  std::string getDir(const std::string& line, bool& isSolutionDir) const
+  std::string getDir(const std::string_view version, const std::string& line, bool& isSolutionDir) const
   {
     isSolutionDir = false;
-    std::regex pattern(R"(<directory isSolutionPath=\"(\w*)\" path=\"([^\"]*)\")", std::regex_constants::ECMAScript | std::regex_constants::icase);
-    std::smatch regex_result;
-    std::regex_search(line, regex_result, pattern);
-    if (!regex_result.ready())
+    if(version == "2.1")
     {
-      return "";
+      std::regex pattern(R"(<directory isSolutionPath=\"(\w*)\" path=\"([^\"]*)\")", std::regex_constants::ECMAScript | std::regex_constants::icase);
+      std::smatch regex_result;
+      std::regex_search(line, regex_result, pattern);
+      if (!regex_result.ready())
+      {
+        return "";
+      }
+
+      isSolutionDir = regex_result.str(1) == "true";
+
+      return regex_result.str(2);
     }
-
-    isSolutionDir = regex_result.str(1) == "true";
-
-    return regex_result.str(2);
+    else
+    {
+      std::regex pattern(R"(<directory path=\"([^\"]*)\")", std::regex_constants::ECMAScript | std::regex_constants::icase);
+      std::smatch regex_result;
+      std::regex_search(line, regex_result, pattern);
+      if (!regex_result.ready())
+      {
+        return "";
+      }
+      return regex_result.str(1);
+    }
   }
 
   void parseFile(const std::string& filename, std::istream& stream, CodeCoverage& codeCoverage, const std::string& fileline) const
@@ -162,15 +176,29 @@ private:
     bool isSolutionDir = false;
     std::string currentDir;
 
+    std::string version = "0";
+
     std::string line;
     while (std::getline(stream, line))
     {
       std::string lineClean = clean(line);
       line.clear();
 
-      if (lineClean.starts_with("<directory"))
+      if (lineClean.starts_with("<CppCoverage"))
       {
-        currentDir = getDir(lineClean, isSolutionDir);
+        // Get version of file to retro-compability
+        std::regex pattern(R"(<CppCoverage version=\"([\d\.]*)\">)",
+                           std::regex_constants::ECMAScript | std::regex_constants::icase);
+        std::smatch regex_result;
+        std::regex_search(lineClean, regex_result, pattern);
+        if (regex_result.ready())
+        {
+          version = regex_result.str(1);
+        }
+      }
+      else if (lineClean.starts_with("<directory"))
+      {
+        currentDir = getDir(version, lineClean, isSolutionDir);
       }
       else if (lineClean.starts_with("<file"))
       {
